@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Run 3 Cutscene Maker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #4CAF50;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .preview-section {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .preview-section h2 {
+            margin-bottom: 15px;
+            color: #4CAF50;
+        }
+
+        canvas {
+            width: 100%;
+            border: 2px solid #4CAF50;
+            background: #111;
+            display: block;
+            margin-bottom: 15px;
+        }
+
+        .controls-section {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .controls-section h2 {
+            margin-bottom: 15px;
+            color: #4CAF50;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #444;
+        }
+
+        .control-group:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #aaa;
+        }
+
+        select, input[type="text"], input[type="number"], input[type="range"] {
+            width: 100%;
+            padding: 8px;
+            background: #333;
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        input[type="range"] {
+            padding: 0;
+            cursor: pointer;
+        }
+
+        .value-display {
+            display: inline-block;
+            margin-left: 10px;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .button-group button {
+            margin: 0;
+        }
+
+        .timeline-section {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            margin-bottom: 30px;
+        }
+
+        .timeline-section h2 {
+            margin-bottom: 15px;
+            color: #4CAF50;
+        }
+
+        .timeline-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .info-item {
+            background: #1a1a1a;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .frame-counter {
+            font-size: 24px;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        .export-import-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 12px 20px;
+            background: #4CAF50;
+            color: white;
+            text-align: center;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        .file-input-label:hover {
+            background: #45a049;
+        }
+
+        .keyframe-list {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .keyframe-item {
+            padding: 10px;
+            background: #2a2a2a;
+            margin-bottom: 8px;
+            border-left: 3px solid #4CAF50;
+            border-radius: 2px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .keyframe-item:hover {
+            background: #333;
+        }
+
+        .keyframe-item.active {
+            background: #4CAF50;
+            color: #000;
+            border-left-color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Run 3 Cutscene Maker</h1>
+
+        <div class="timeline-section">
+            <h2>Timeline</h2>
+            <div class="timeline-info">
+                <div class="info-item">
+                    <div>Current Frame</div>
+                    <div class="frame-counter" id="frameCounter">0 / 200</div>
+                </div>
+                <div class="info-item">
+                    <div id="playStatus">⏸️ Paused</div>
+                </div>
+            </div>
+            <div>
+                <label>Frame Position</label>
+                <input type="range" id="timelineSlider" min="0" max="200" value="0">
+            </div>
+            <div style="text-align: center; margin-top: 15px;">
+                <button id="playButton" style="width: 100%; margin-bottom: 10px;">▶️ Play</button>
+            </div>
+            <div class="keyframe-list" id="keyframeList"></div>
+        </div>
+
+        <div class="main-layout">
+            <div class="preview-section">
+                <h2>Preview</h2>
+                <canvas id="canvas" width="400" height="400"></canvas>
+                <button id="saveKeyframeBtn" style="width: 100%;">💾 Save Keyframe</button>
+            </div>
+
+            <div class="controls-section">
+                <h2>Controls</h2>
+
+                <div class="control-group">
+                    <label for="activeCharacter">Active Character</label>
+                    <select id="activeCharacter">
+                        <option value="Runner">Runner</option>
+                        <option value="Skater">Skater</option>
+                        <option value="Lizard">Lizard</option>
+                        <option value="Bunny">Bunny</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="charXPos">Character X Position <span class="value-display" id="xPosValue">250</span></label>
+                    <input type="range" id="charXPos" min="100" max="700" value="250">
+                </div>
+
+                <div class="control-group">
+                    <label for="charScale">Character Scale <span class="value-display" id="scaleValue">12</span></label>
+                    <input type="range" id="charScale" min="5" max="30" value="12">
+                </div>
+
+                <div class="control-group">
+                    <label for="cameraRotation">Camera Rotation <span class="value-display" id="rotValue">0°</span></label>
+                    <input type="range" id="cameraRotation" min="-180" max="180" value="0">
+                </div>
+
+                <div class="control-group">
+                    <label for="dialogueText">Dialogue Text</label>
+                    <input type="text" id="dialogueText" placeholder="Enter dialogue text...">
+                </div>
+
+                <div class="export-import-section">
+                    <button id="exportBtn">📥 Export JSON</button>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="importFile" accept=".json">
+                        <label for="importFile" class="file-input-label">📤 Import JSON</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Character data
+        const characters = {
+            Runner: { color: '#FF6B6B', emoji: '🏃' },
+            Skater: { color: '#4ECDC4', emoji: '🛹' },
+            Lizard: { color: '#95E1D3', emoji: '🦎' },
+            Bunny: { color: '#FFE66D', emoji: '🐰' }
+        };
+
+        let timelineData = [];
+        let isPlaying = false;
+        let currentFrame = 0;
+        let animationId = null;
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const timelineSlider = document.getElementById('timelineSlider');
+        const frameCounter = document.getElementById('frameCounter');
+        const playButton = document.getElementById('playButton');
+        const activeCharacterSelect = document.getElementById('activeCharacter');
+        const charXPosInput = document.getElementById('charXPos');
+        const charScaleInput = document.getElementById('charScale');
+        const cameraRotationInput = document.getElementById('cameraRotation');
+        const dialogueTextInput = document.getElementById('dialogueText');
+        const saveKeyframeBtn = document.getElementById('saveKeyframeBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const importFile = document.getElementById('importFile');
+        const keyframeList = document.getElementById('keyframeList');
+        const playStatus = document.getElementById('playStatus');
+
+        // Initialize with default keyframes
+        function initializeDefaultKeyframes() {
+            timelineData = [];
+            addKeyframeAtFrame(0, {
+                char: 'Runner',
+                x: 250,
+                scale: 12,
+                rot: -15,
+                text: "Where am I going?"
+            });
+            addKeyframeAtFrame(60, {
+                char: 'Runner',
+                x: 280,
+                scale: 13,
+                rot: 0,
+                text: "What is this tunnel?"
+            });
+            addKeyframeAtFrame(120, {
+                char: 'Skater',
+                x: 300,
+                scale: 14,
+                rot: 15,
+                text: "Watch out!"
+            });
+            updateKeyframeList();
+        }
+
+        function addKeyframeAtFrame(frame, data) {
+            timelineData[frame] = data;
+        }
+
+        function getInterpolatedFrame(frame) {
+            if (timelineData[frame]) {
+                return timelineData[frame];
+            }
+
+            let prevFrame = -1;
+            let nextFrame = -1;
+
+            for (let i = frame - 1; i >= 0; i--) {
+                if (timelineData[i]) {
+                    prevFrame = i;
+                    break;
+                }
+            }
+
+            for (let i = frame + 1; i <= 200; i++) {
+                if (timelineData[i]) {
+                    nextFrame = i;
+                    break;
+                }
+            }
+
+            if (prevFrame === -1) {
+                return nextFrame !== -1 ? timelineData[nextFrame] : timelineData[0];
+            }
+            if (nextFrame === -1) {
+                return timelineData[prevFrame];
+            }
+
+            const prevData = timelineData[prevFrame];
+            const nextData = timelineData[nextFrame];
+            const t = (frame - prevFrame) / (nextFrame - prevFrame);
+
+            return {
+                char: prevData.char,
+                x: lerp(prevData.x, nextData.x, t),
+                scale: lerp(prevData.scale, nextData.scale, t),
+                rot: lerpAngle(prevData.rot, nextData.rot, t),
+                text: prevData.text
+            };
+        }
+
+        function lerp(a, b, t) {
+            return a + (b - a) * t;
+        }
+
+        function lerpAngle(a, b, t) {
+            let diff = b - a;
+            if (diff > 180) diff -= 360;
+            if (diff < -180) diff += 360;
+            return a + diff * t;
+        }
+
+        function drawFrame(frame) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const frameData = getInterpolatedFrame(frame);
+            if (!frameData) return;
+
+            ctx.save();
+
+            // Apply camera rotation
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate((frameData.rot * Math.PI) / 180);
+            ctx.translate(-canvas.width / 2, -canvas.height / 2);
+
+            // Draw character
+            const charColor = characters[frameData.char].color;
+            const emoji = characters[frameData.char].emoji;
+
+            ctx.font = `${frameData.scale * 2}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Draw character shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.fillRect(frameData.x - frameData.scale, canvas.height - 50, frameData.scale * 2, 20);
+
+            // Draw character
+            ctx.fillStyle = charColor;
+            ctx.fillRect(frameData.x - frameData.scale, canvas.height - 100 - frameData.scale * 2, frameData.scale * 2, frameData.scale * 4);
+
+            // Draw emoji
+            ctx.font = `${frameData.scale * 1.5}px Arial`;
+            ctx.fillText(emoji, frameData.x, canvas.height - 100);
+
+            ctx.restore();
+
+            // Draw dialogue
+            if (frameData.text) {
+                ctx.fillStyle = '#000';
+                ctx.fillRect(20, 20, canvas.width - 40, 60);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(20, 20, canvas.width - 40, 60);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = '14px Arial';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(frameData.text, 30, 50);
+            }
+
+            // Draw frame info
+            ctx.fillStyle = '#4CAF50';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(`Frame: ${frame}`, canvas.width - 10, canvas.height - 10);
+        }
+
+        function updateKeyframeList() {
+            keyframeList.innerHTML = '';
+            for (let frame = 0; frame <= 200; frame++) {
+                if (timelineData[frame]) {
+                    const div = document.createElement('div');
+                    div.className = 'keyframe-item';
+                    if (frame === currentFrame) div.classList.add('active');
+                    div.textContent = `Frame ${frame}: ${timelineData[frame].char}`;
+                    div.onclick = () => setFrame(frame);
+                    keyframeList.appendChild(div);
+                }
+            }
+        }
+
+        function setFrame(frame) {
+            currentFrame = Math.max(0, Math.min(200, frame));
+            timelineSlider.value = currentFrame;
+            updateControls();
+            drawFrame(currentFrame);
+            updateKeyframeList();
+            frameCounter.textContent = `${currentFrame} / 200`;
+        }
+
+        function updateControls() {
+            const frameData = getInterpolatedFrame(currentFrame);
+            if (frameData) {
+                activeCharacterSelect.value = frameData.char;
+                charXPosInput.value = Math.round(frameData.x);
+                charScaleInput.value = Math.round(frameData.scale);
+                cameraRotationInput.value = Math.round(frameData.rot);
+                dialogueTextInput.value = frameData.text || '';
+                
+                document.getElementById('xPosValue').textContent = Math.round(frameData.x);
+                document.getElementById('scaleValue').textContent = Math.round(frameData.scale);
+                document.getElementById('rotValue').textContent = Math.round(frameData.rot) + '°';
+            }
+        }
+
+        function playAnimation() {
+            if (isPlaying) return;
+            isPlaying = true;
+            playButton.textContent = '⏸️ Pause';
+            playStatus.textContent = '▶️ Playing';
+
+            function animate() {
+                currentFrame++;
+                if (currentFrame > 200) {
+                    currentFrame = 0;
+                }
+                setFrame(currentFrame);
+                animationId = requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        function pauseAnimation() {
+            isPlaying = false;
+            playButton.textContent = '▶️ Play';
+            playStatus.textContent = '⏸️ Paused';
+            cancelAnimationFrame(animationId);
+        }
+
+        // Event listeners
+        timelineSlider.addEventListener('input', (e) => {
+            setFrame(parseInt(e.target.value));
+        });
+
+        playButton.addEventListener('click', () => {
+            if (isPlaying) {
+                pauseAnimation();
+            } else {
+                playAnimation();
+            }
+        });
+
+        saveKeyframeBtn.addEventListener('click', () => {
+            const frameData = {
+                char: activeCharacterSelect.value,
+                x: parseInt(charXPosInput.value),
+                scale: parseInt(charScaleInput.value),
+                rot: parseInt(cameraRotationInput.value),
+                text: dialogueTextInput.value
+            };
+            addKeyframeAtFrame(currentFrame, frameData);
+            updateKeyframeList();
+            drawFrame(currentFrame);
+            alert(`Keyframe saved at Frame ${currentFrame}`);
+        });
+
+        charXPosInput.addEventListener('input', (e) => {
+            document.getElementById('xPosValue').textContent = e.target.value;
+            drawFrame(currentFrame);
+        });
+
+        charScaleInput.addEventListener('input', (e) => {
+            document.getElementById('scaleValue').textContent = e.target.value;
+            drawFrame(currentFrame);
+        });
+
+        cameraRotationInput.addEventListener('input', (e) => {
+            document.getElementById('rotValue').textContent = e.target.value + '°';
+            drawFrame(currentFrame);
+        });
+
+        activeCharacterSelect.addEventListener('change', () => {
+            drawFrame(currentFrame);
+        });
+
+        dialogueTextInput.addEventListener('input', () => {
+            drawFrame(currentFrame);
+        });
+
+        exportBtn.addEventListener('click', () => {
+            const dataStr = JSON.stringify(timelineData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'cutscene.json';
+            link.click();
+            URL.revokeObjectURL(url);
+        });
+
+        importFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    timelineData = JSON.parse(event.target.result);
+                    setFrame(0);
+                    updateKeyframeList();
+                    alert('Cutscene imported successfully!');
+                } catch (error) {
+                    alert('Error importing file: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Initialize
+        initializeDefaultKeyframes();
+        setFrame(0);
+    </script>
+</body>
+</html>
