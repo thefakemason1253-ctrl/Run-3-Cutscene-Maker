@@ -290,8 +290,24 @@
                 </div>
 
                 <div class="control-group">
-                    <label for="charScale">Character Scale <span class="value-display" id="scaleValue">12</span></label>
-                    <input type="range" id="charScale" min="5" max="30" value="12">
+                    <label for="charScale">Character Scale <span class="value-display" id="scaleValue">1</span></label>
+                    <input type="range" id="charScale" min="0.5" max="3" step="0.1" value="1">
+                </div>
+
+                <div class="control-group">
+                    <label for="animationState">Animation State</label>
+                    <select id="animationState">
+                        <option value="running_forward">Running Forward</option>
+                        <option value="running_left">Running Left</option>
+                        <option value="jumping_forward">Jumping Forward</option>
+                        <option value="jumping_side">Jumping Side</option>
+                        <option value="cinematics">Cinematics</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="animationFrame">Animation Frame <span class="value-display" id="animFrameValue">0</span></label>
+                    <input type="range" id="animationFrame" min="0" max="12" value="0">
                 </div>
 
                 <div class="control-group">
@@ -316,13 +332,60 @@
     </div>
 
     <script>
-        // Character data
-        const characters = {
-            Runner: { color: '#FF6B6B', emoji: '🏃' },
-            Skater: { color: '#4ECDC4', emoji: '🛹' },
-            Lizard: { color: '#95E1D3', emoji: '🦎' },
-            Bunny: { color: '#FFE66D', emoji: '🐰' }
+        // Sprite sheet data - Define spritesheet dimensions and frame layout
+        const spriteData = {
+            Runner: {
+                sheet_url: 'https://raw.githubusercontent.com/thefakemason1253-ctrl/Run-3-Cutscene-Maker/main/sprites/runner.png',
+                frame_width: 64,
+                frame_height: 64,
+                animations: {
+                    running_forward: { row: 2, frames: 12 },
+                    running_left: { row: 3, frames: 7 },
+                    jumping_forward: { row: 1, frames: 13 },
+                    jumping_side: { row: 0, frames: 14 },
+                    cinematics: { row: 4, frames: 20 }
+                }
+            },
+            Skater: {
+                sheet_url: 'https://raw.githubusercontent.com/thefakemason1253-ctrl/Run-3-Cutscene-Maker/main/sprites/skater.png',
+                frame_width: 64,
+                frame_height: 64,
+                animations: {
+                    running_forward: { row: 2, frames: 12 },
+                    running_left: { row: 3, frames: 7 },
+                    jumping_forward: { row: 1, frames: 13 },
+                    jumping_side: { row: 0, frames: 14 },
+                    cinematics: { row: 4, frames: 20 }
+                }
+            },
+            Lizard: {
+                sheet_url: 'https://raw.githubusercontent.com/thefakemason1253-ctrl/Run-3-Cutscene-Maker/main/sprites/lizard.png',
+                frame_width: 64,
+                frame_height: 64,
+                animations: {
+                    running_forward: { row: 2, frames: 12 },
+                    running_left: { row: 3, frames: 7 },
+                    jumping_forward: { row: 1, frames: 13 },
+                    jumping_side: { row: 0, frames: 14 },
+                    cinematics: { row: 4, frames: 20 }
+                }
+            },
+            Bunny: {
+                sheet_url: 'https://raw.githubusercontent.com/thefakemason1253-ctrl/Run-3-Cutscene-Maker/main/sprites/bunny.png',
+                frame_width: 64,
+                frame_height: 64,
+                animations: {
+                    running_forward: { row: 2, frames: 12 },
+                    running_left: { row: 3, frames: 7 },
+                    jumping_forward: { row: 1, frames: 13 },
+                    jumping_side: { row: 0, frames: 14 },
+                    cinematics: { row: 4, frames: 20 }
+                }
+            }
         };
+
+        // Cache for loaded sprite sheets
+        const spriteCache = {};
 
         let timelineData = [];
         let isPlaying = false;
@@ -337,6 +400,8 @@
         const activeCharacterSelect = document.getElementById('activeCharacter');
         const charXPosInput = document.getElementById('charXPos');
         const charScaleInput = document.getElementById('charScale');
+        const animationStateSelect = document.getElementById('animationState');
+        const animationFrameInput = document.getElementById('animationFrame');
         const cameraRotationInput = document.getElementById('cameraRotation');
         const dialogueTextInput = document.getElementById('dialogueText');
         const saveKeyframeBtn = document.getElementById('saveKeyframeBtn');
@@ -345,28 +410,51 @@
         const keyframeList = document.getElementById('keyframeList');
         const playStatus = document.getElementById('playStatus');
 
+        // Load sprite sheet image
+        function loadSpriteSheet(character) {
+            return new Promise((resolve) => {
+                if (spriteCache[character]) {
+                    resolve(spriteCache[character]);
+                    return;
+                }
+
+                const img = new Image();
+                img.onload = () => {
+                    spriteCache[character] = img;
+                    resolve(img);
+                };
+                img.src = spriteData[character].sheet_url;
+            });
+        }
+
         // Initialize with default keyframes
         function initializeDefaultKeyframes() {
             timelineData = [];
             addKeyframeAtFrame(0, {
                 char: 'Runner',
                 x: 250,
-                scale: 12,
-                rot: -15,
+                scale: 1,
+                rot: 0,
+                animState: 'running_forward',
+                animFrame: 0,
                 text: "Where am I going?"
             });
             addKeyframeAtFrame(60, {
                 char: 'Runner',
                 x: 280,
-                scale: 13,
+                scale: 1.2,
                 rot: 0,
+                animState: 'running_forward',
+                animFrame: 6,
                 text: "What is this tunnel?"
             });
             addKeyframeAtFrame(120, {
                 char: 'Skater',
                 x: 300,
-                scale: 14,
-                rot: 15,
+                scale: 1.1,
+                rot: 0,
+                animState: 'running_forward',
+                animFrame: 3,
                 text: "Watch out!"
             });
             updateKeyframeList();
@@ -414,6 +502,8 @@
                 x: lerp(prevData.x, nextData.x, t),
                 scale: lerp(prevData.scale, nextData.scale, t),
                 rot: lerpAngle(prevData.rot, nextData.rot, t),
+                animState: prevData.animState,
+                animFrame: Math.round(lerp(prevData.animFrame, nextData.animFrame, t)),
                 text: prevData.text
             };
         }
@@ -429,7 +519,7 @@
             return a + diff * t;
         }
 
-        function drawFrame(frame) {
+        async function drawFrame(frame) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = '#111';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -444,25 +534,43 @@
             ctx.rotate((frameData.rot * Math.PI) / 180);
             ctx.translate(-canvas.width / 2, -canvas.height / 2);
 
-            // Draw character
-            const charColor = characters[frameData.char].color;
-            const emoji = characters[frameData.char].emoji;
+            // Load and draw character sprite
+            try {
+                const spriteSheet = await loadSpriteSheet(frameData.char);
+                const charData = spriteData[frameData.char];
+                const animData = charData.animations[frameData.animState] || charData.animations.running_forward;
+                
+                const frameIndex = Math.min(frameData.animFrame, animData.frames - 1);
+                const sourceX = frameIndex * charData.frame_width;
+                const sourceY = animData.row * charData.frame_height;
 
-            ctx.font = `${frameData.scale * 2}px Arial`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
+                // Draw character shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.fillRect(
+                    frameData.x - (charData.frame_width * frameData.scale) / 2,
+                    canvas.height - 30,
+                    charData.frame_width * frameData.scale,
+                    15
+                );
 
-            // Draw character shadow
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-            ctx.fillRect(frameData.x - frameData.scale, canvas.height - 50, frameData.scale * 2, 20);
-
-            // Draw character
-            ctx.fillStyle = charColor;
-            ctx.fillRect(frameData.x - frameData.scale, canvas.height - 100 - frameData.scale * 2, frameData.scale * 2, frameData.scale * 4);
-
-            // Draw emoji
-            ctx.font = `${frameData.scale * 1.5}px Arial`;
-            ctx.fillText(emoji, frameData.x, canvas.height - 100);
+                // Draw sprite
+                ctx.drawImage(
+                    spriteSheet,
+                    sourceX,
+                    sourceY,
+                    charData.frame_width,
+                    charData.frame_height,
+                    frameData.x - (charData.frame_width * frameData.scale) / 2,
+                    canvas.height - 80 - (charData.frame_height * frameData.scale),
+                    charData.frame_width * frameData.scale,
+                    charData.frame_height * frameData.scale
+                );
+            } catch (err) {
+                console.error('Error drawing sprite:', err);
+                // Fallback: draw placeholder
+                ctx.fillStyle = '#4CAF50';
+                ctx.fillRect(frameData.x - 20, canvas.height - 100, 40, 60);
+            }
 
             ctx.restore();
 
@@ -516,12 +624,15 @@
             if (frameData) {
                 activeCharacterSelect.value = frameData.char;
                 charXPosInput.value = Math.round(frameData.x);
-                charScaleInput.value = Math.round(frameData.scale);
+                charScaleInput.value = frameData.scale.toFixed(1);
+                animationStateSelect.value = frameData.animState;
+                animationFrameInput.value = frameData.animFrame;
                 cameraRotationInput.value = Math.round(frameData.rot);
                 dialogueTextInput.value = frameData.text || '';
                 
                 document.getElementById('xPosValue').textContent = Math.round(frameData.x);
-                document.getElementById('scaleValue').textContent = Math.round(frameData.scale);
+                document.getElementById('scaleValue').textContent = frameData.scale.toFixed(1);
+                document.getElementById('animFrameValue').textContent = frameData.animFrame;
                 document.getElementById('rotValue').textContent = Math.round(frameData.rot) + '°';
             }
         }
@@ -567,8 +678,10 @@
             const frameData = {
                 char: activeCharacterSelect.value,
                 x: parseInt(charXPosInput.value),
-                scale: parseInt(charScaleInput.value),
+                scale: parseFloat(charScaleInput.value),
                 rot: parseInt(cameraRotationInput.value),
+                animState: animationStateSelect.value,
+                animFrame: parseInt(animationFrameInput.value),
                 text: dialogueTextInput.value
             };
             addKeyframeAtFrame(currentFrame, frameData);
@@ -583,7 +696,19 @@
         });
 
         charScaleInput.addEventListener('input', (e) => {
-            document.getElementById('scaleValue').textContent = e.target.value;
+            document.getElementById('scaleValue').textContent = parseFloat(e.target.value).toFixed(1);
+            drawFrame(currentFrame);
+        });
+
+        animationStateSelect.addEventListener('change', () => {
+            const animData = spriteData[activeCharacterSelect.value].animations[animationStateSelect.value];
+            animationFrameInput.max = animData.frames - 1;
+            animationFrameInput.value = 0;
+            drawFrame(currentFrame);
+        });
+
+        animationFrameInput.addEventListener('input', (e) => {
+            document.getElementById('animFrameValue').textContent = e.target.value;
             drawFrame(currentFrame);
         });
 
@@ -593,6 +718,8 @@
         });
 
         activeCharacterSelect.addEventListener('change', () => {
+            const animData = spriteData[activeCharacterSelect.value].animations[animationStateSelect.value];
+            animationFrameInput.max = animData.frames - 1;
             drawFrame(currentFrame);
         });
 
